@@ -1,3 +1,4 @@
+import * as z from 'zod';
 export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
@@ -9,11 +10,13 @@ export interface User {
   email?: string;
   avatar?: string;
 }
+export type Currency = 'USD' | 'EUR' | 'GBP';
 export interface Group {
   id: string;
   name: string;
   createdBy: string;
   createdAt: string;
+  currency: Currency;
 }
 export interface GroupMember {
   id: string;
@@ -21,13 +24,16 @@ export interface GroupMember {
   userId: string;
   role: 'admin' | 'member';
 }
+export interface HydratedGroupMember extends GroupMember {
+  user: User;
+}
 export interface Expense {
   id: string;
   groupId: string;
   description: string;
   category: string;
   totalAmount: number;
-  currency: string;
+  currency: Currency;
   date: string; // ISO 8601 string
   createdBy: string;
 }
@@ -48,7 +54,6 @@ export interface Settlement {
   mode: 'UPI' | 'Bank' | 'Cash' | 'Other';
   referenceId?: string;
 }
-// New types for Phase 2
 export interface BalanceResponse {
   balances: Record<string, number>; // userId -> net balance
   suggestions: SettlementSuggestion[];
@@ -62,3 +67,18 @@ export interface InviteLink {
   link: string;
   expires?: string;
 }
+export interface AuthResponse {
+  user: User;
+  token: string;
+}
+export const LoginFormDataSchema = z.object({
+  email: z.string().email(),
+  password: z.string(),
+});
+export type LoginFormData = z.infer<typeof LoginFormDataSchema>;
+export const SignupFormDataSchema = z.object({
+  name: z.string().min(2),
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+export type SignupFormData = z.infer<typeof SignupFormDataSchema>;

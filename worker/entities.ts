@@ -1,5 +1,5 @@
 import { IndexedEntity } from "./core-utils";
-import type { User, Group, GroupMember, Expense, ExpenseParticipant, Settlement, SettlementSuggestion } from "@shared/types";
+import type { User, Group, GroupMember, Expense, ExpenseParticipant, Settlement, SettlementSuggestion, Currency } from "@shared/types";
 import { MOCK_USERS, MOCK_GROUPS, MOCK_GROUP_MEMBERS, MOCK_EXPENSES, MOCK_EXPENSE_PARTICIPANTS, MOCK_SETTLEMENTS } from "@shared/mock-data";
 // USER ENTITY
 export class UserEntity extends IndexedEntity<User> {
@@ -26,7 +26,7 @@ const SEED_GROUPS: GroupState[] = MOCK_GROUPS.map(g => ({
 export class GroupEntity extends IndexedEntity<GroupState> {
   static readonly entityName = "group";
   static readonly indexName = "groups";
-  static readonly initialState: GroupState = { id: "", name: "", createdBy: "", createdAt: "", members: [], expenses: [], settlements: [] };
+  static readonly initialState: GroupState = { id: "", name: "", createdBy: "", createdAt: "", currency: 'USD', members: [], expenses: [], settlements: [] };
   static seedData = SEED_GROUPS;
   async addMember(userId: string, role: 'admin' | 'member'): Promise<GroupMember> {
     const member: GroupMember = { id: crypto.randomUUID(), groupId: this.id, userId, role };
@@ -60,6 +60,7 @@ export class GroupEntity extends IndexedEntity<GroupState> {
   computeBalances(): Record<string, number> {
     const balances = new Map<string, number>();
     this.state.members.forEach(m => balances.set(m.userId, 0));
+    // V1: Ignores multi-currency, assumes all are in group's default currency
     this.state.expenses.forEach(expense => {
       expense.participants.forEach(p => {
         const currentBalance = balances.get(p.userId) || 0;

@@ -48,3 +48,17 @@ export interface Settlement {
   mode: 'UPI' | 'Bank' | 'Cash' | 'Other';
   referenceId?: string;
 }
+// New types for Phase 2
+export interface BalanceResponse {
+  balances: Record<string, number>; // userId -> net balance
+  suggestions: SettlementSuggestion[];
+}
+export interface SettlementSuggestion {
+  from: string; // userId
+  to: string; // userId
+  amount: number;
+}
+export interface InviteLink {
+  link: string;
+  expires?: string;
+}

@@ -4,9 +4,13 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Upload, FileCheck2, AlertCircle, Loader2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Upload, FileCheck2, AlertCircle, Loader2, Users } from 'lucide-react';
 import { parseCsvFile, ParsedCsvResult } from '@/lib/csv';
 import { toast } from 'sonner';
+import { api } from '@/lib/api-client';
+import { useQueryClient } from '@tanstack/react-query';
 interface ImportCSVProps {
   groupId: string;
 }
@@ -15,6 +19,7 @@ export function ImportCSV({ groupId }: ImportCSVProps) {
   const [parsedData, setParsedData] = useState<ParsedCsvResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
@@ -46,14 +51,23 @@ export function ImportCSV({ groupId }: ImportCSVProps) {
       return;
     }
     setIsLoading(true);
-    // TODO: Implement API call to /api/groups/:id/import
-    console.log("Committing data for group:", groupId, parsedData.expenses);
-    await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate API call
-    toast.success(`${parsedData.expenses.length} expenses imported successfully!`);
-    setIsLoading(false);
-    setFile(null);
-    setParsedData(null);
-    if(fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      const result = await api<{ importedCount: number }>(`/api/groups/${groupId}/import`, {
+        method: 'POST',
+        body: JSON.stringify({ expenses: parsedData.expenses }),
+      });
+      toast.success(`${result.importedCount} expenses imported successfully!`);
+      await queryClient.invalidateQueries({ queryKey: ['group', groupId] });
+      setFile(null);
+      setParsedData(null);
+      if(fileInputRef.current) fileInputRef.current.value = "";
+    } catch (error) {
+      toast.error("Failed to import expenses.", {
+        description: error instanceof Error ? error.message : 'An unknown error occurred.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
   return (
     <div className="space-y-6">
@@ -83,7 +97,7 @@ export function ImportCSV({ groupId }: ImportCSVProps) {
               </div>
             )}
           </div>
-          {isLoading && (
+          {isLoading && !parsedData && (
             <div className="flex items-center justify-center p-8">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <span className="ml-4 text-muted-foreground">Parsing CSV...</span>
@@ -96,11 +110,13 @@ export function ImportCSV({ groupId }: ImportCSVProps) {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Parsing Errors</AlertTitle>
           <AlertDescription>
-            <ul className="list-disc pl-5 max-h-40 overflow-y-auto">
-              {parsedData.errors.map((error, i) => (
-                <li key={i} className="text-xs">{error}</li>
-              ))}
-            </ul>
+            <ScrollArea className="h-24">
+              <ul className="list-disc pl-5">
+                {parsedData.errors.map((error, i) => (
+                  <li key={i} className="text-xs">{error}</li>
+                ))}
+              </ul>
+            </ScrollArea>
           </AlertDescription>
         </Alert>
       )}
@@ -109,11 +125,11 @@ export function ImportCSV({ groupId }: ImportCSVProps) {
           <CardHeader>
             <CardTitle>Preview Import</CardTitle>
             <CardDescription>
-              Found {parsedData.expenses.length} expenses and {parsedData.members.length} members. Review before committing.
+              Found {parsedData.expenses.length} expenses and {parsedData.members.length} potential members. Review before committing.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="max-h-96 overflow-y-auto border rounded-md">
+            <ScrollArea className="h-96 border rounded-md">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -124,7 +140,7 @@ export function ImportCSV({ groupId }: ImportCSVProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {parsedData.expenses.slice(0, 10).map((exp, i) => (
+                  {parsedData.expenses.map((exp, i) => (
                     <TableRow key={i}>
                       <TableCell>{new Date(exp.date).toLocaleDateString()}</TableCell>
                       <TableCell>{exp.description}</TableCell>
@@ -134,10 +150,7 @@ export function ImportCSV({ groupId }: ImportCSVProps) {
                   ))}
                 </TableBody>
               </Table>
-            </div>
-            {parsedData.expenses.length > 10 && (
-              <p className="text-sm text-muted-foreground mt-2 text-center">...and {parsedData.expenses.length - 10} more rows.</p>
-            )}
+            </ScrollArea>
             <div className="mt-6 flex justify-end">
               <Button onClick={handleCommit} disabled={isLoading || parsedData.expenses.length === 0}>
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

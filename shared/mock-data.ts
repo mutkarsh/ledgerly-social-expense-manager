@@ -1,4 +1,4 @@
-import type { User, Group, GroupMember, Expense, ExpenseParticipant } from './types';
+import type { User, Group, GroupMember, Expense, ExpenseParticipant, Settlement } from './types';
 export const MOCK_USERS: User[] = [
   { id: 'u1', name: 'Alice', email: 'alice@example.com' },
   { id: 'u2', name: 'Bob', email: 'bob@example.com' },
@@ -23,6 +23,7 @@ export const MOCK_EXPENSES: Expense[] = [
   { id: 'e1', groupId: 'g1', description: 'Monthly Rent', category: 'Rent', totalAmount: 1200, currency: 'USD', date: new Date('2023-10-01').toISOString(), createdBy: 'u1' },
   { id: 'e2', groupId: 'g1', description: 'Groceries', category: 'Food', totalAmount: 150, currency: 'USD', date: new Date('2023-10-05').toISOString(), createdBy: 'u2' },
   { id: 'e3', groupId: 'g2', description: 'Flights', category: 'Travel', totalAmount: 800, currency: 'USD', date: new Date('2023-09-20').toISOString(), createdBy: 'u2' },
+  { id: 'e4', groupId: 'g1', description: 'Internet Bill', category: 'Utilities', totalAmount: 60, currency: 'USD', date: new Date('2023-10-02').toISOString(), createdBy: 'u3' },
 ];
 export const MOCK_EXPENSE_PARTICIPANTS: ExpenseParticipant[] = [
   // Expense 1: Rent (Paid by Alice, split equally)
@@ -36,4 +37,11 @@ export const MOCK_EXPENSE_PARTICIPANTS: ExpenseParticipant[] = [
   // Expense 3: Flights (Paid by Bob, split between Bob and Diana)
   { id: 'ep7', expenseId: 'e3', userId: 'u2', amountPaid: 800, amountOwed: 400 },
   { id: 'ep8', expenseId: 'e3', userId: 'u4', amountPaid: 0, amountOwed: 400 },
+  // Expense 4: Internet (Paid by Charlie, split equally)
+  { id: 'ep9', expenseId: 'e4', userId: 'u1', amountPaid: 0, amountOwed: 20 },
+  { id: 'ep10', expenseId: 'e4', userId: 'u2', amountPaid: 0, amountOwed: 20 },
+  { id: 'ep11', expenseId: 'e4', userId: 'u3', amountPaid: 60, amountOwed: 20 },
+];
+export const MOCK_SETTLEMENTS: Settlement[] = [
+    { id: 's1', groupId: 'g2', paidBy: 'u4', paidTo: 'u2', amount: 100, date: new Date('2023-09-25').toISOString(), mode: 'Cash' }
 ];

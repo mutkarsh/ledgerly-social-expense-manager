@@ -1,20 +1,21 @@
 import React, { useState, useMemo } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { ArrowRight, Loader2 } from 'lucide-react';
-import { HydratedGroupMember, SettlementSuggestion, User } from '@shared/types';
+import { GroupMember, SettlementSuggestion, User } from '@shared/types';
 import { api } from '@/lib/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 interface SettlementModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   groupId: string;
-  members: HydratedGroupMember[];
+  members: (GroupMember & { user: User })[];
   balances: Record<string, number>;
   suggestions: SettlementSuggestion[];
 }
@@ -28,10 +29,6 @@ export function SettlementModal({ open, onOpenChange, groupId, members, balances
   const handleRecordPayment = async () => {
     if (!selectedSuggestion) {
       toast.error('Please select a settlement to record.');
-      return;
-    }
-    if (!localStorage.getItem('authToken')) {
-      toast.error('You must be logged in to record a payment.');
       return;
     }
     setIsSubmitting(true);
@@ -67,7 +64,7 @@ export function SettlementModal({ open, onOpenChange, groupId, members, balances
         <DialogHeader>
           <DialogTitle>Settle Up</DialogTitle>
           <DialogDescription>
-            Here are the suggested transactions to settle all debts. Record payments as they happen.
+            Here are the suggested transactions to settle all debts within the group. Record payments as they happen.
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4 max-h-[60vh] overflow-y-auto">
@@ -99,17 +96,28 @@ export function SettlementModal({ open, onOpenChange, groupId, members, balances
                   <span>To: <span className="font-medium">{membersMap.get(selectedSuggestion.to)?.name}</span></span>
                 </div>
                 <p className="text-2xl font-bold text-center">${selectedSuggestion.amount.toFixed(2)}</p>
-                <div className="space-y-2"><Label htmlFor="payment-mode">Payment Mode</Label><Select value={mode} onValueChange={(v) => setMode(v as any)}><SelectTrigger id="payment-mode"><SelectValue placeholder="Select mode" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank Transfer</SelectItem><SelectItem value="UPI">UPI</SelectItem><SelectItem value="Other">Other</SelectItem></SelectContent></Select></div>
-                <div className="space-y-2"><Label htmlFor="reference-id">Reference ID (Optional)</Label><Input id="reference-id" value={referenceId} onChange={(e) => setReferenceId(e.target.value)} placeholder="e.g., Transaction ID" /></div>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button className="w-full" disabled={isSubmitting}>Record Payment</Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader><AlertDialogTitle>Confirm Payment</AlertDialogTitle><AlertDialogDescription>Are you sure you want to record this payment of ${selectedSuggestion.amount.toFixed(2)} from {membersMap.get(selectedSuggestion.from)?.name} to {membersMap.get(selectedSuggestion.to)?.name}?</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleRecordPayment} disabled={isSubmitting}>{isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirm</AlertDialogAction></AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                <div className="space-y-2">
+                  <Label htmlFor="payment-mode">Payment Mode</Label>
+                  <Select value={mode} onValueChange={(v) => setMode(v as any)}>
+                    <SelectTrigger id="payment-mode">
+                      <SelectValue placeholder="Select mode" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Cash">Cash</SelectItem>
+                      <SelectItem value="Bank">Bank Transfer</SelectItem>
+                      <SelectItem value="UPI">UPI</SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reference-id">Reference ID (Optional)</Label>
+                  <Input id="reference-id" value={referenceId} onChange={(e) => setReferenceId(e.target.value)} placeholder="e.g., Transaction ID" />
+                </div>
+                <Button onClick={handleRecordPayment} disabled={isSubmitting} className="w-full">
+                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Record Payment
+                </Button>
               </div>
             ) : (
               <div className="p-4 border rounded-lg text-center text-sm text-muted-foreground h-full flex items-center justify-center">
@@ -124,7 +132,10 @@ export function SettlementModal({ open, onOpenChange, groupId, members, balances
 }
 function Card({ suggestion, membersMap, isSelected, onSelect }: { suggestion: SettlementSuggestion; membersMap: Map<string, User>; isSelected: boolean; onSelect: () => void; }) {
   return (
-    <button onClick={onSelect} className={`w-full text-left p-3 border rounded-lg transition-all duration-200 ${isSelected ? 'ring-2 ring-primary bg-primary/10' : 'hover:bg-muted/50'}`}>
+    <button
+      onClick={onSelect}
+      className={`w-full text-left p-3 border rounded-lg transition-all duration-200 ${isSelected ? 'ring-2 ring-primary bg-primary/10' : 'hover:bg-muted/50'}`}
+    >
       <div className="flex items-center justify-between">
         <div className="text-sm">
           <span className="font-medium">{membersMap.get(suggestion.from)?.name ?? 'Unknown'}</span>

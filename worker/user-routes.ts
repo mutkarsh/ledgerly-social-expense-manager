@@ -16,10 +16,15 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const page = await UserEntity.list(c.env);
     return ok(c, page.items);
   });
+  app.post('/api/users', async (c) => {
+    const { name } = await c.req.json<{ name: string }>();
+    if (!isStr(name)) return bad(c, 'name required');
+    const user = await UserEntity.create(c.env, { id: crypto.randomUUID(), name: name.trim() });
+    return ok(c, user);
+  });
   // GROUPS
   app.get('/api/groups', async (c) => {
     const page = await GroupEntity.list(c.env);
-    // Return simplified group objects for list view
     const simplifiedGroups = page.items.map(({ id, name, createdBy, createdAt, members }) => ({ id, name, createdBy, createdAt, memberCount: members.length }));
     return ok(c, simplifiedGroups);
   });
@@ -38,7 +43,6 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       settlements: [],
     };
     const group = await GroupEntity.create(c.env, groupData);
-    // Add creator as admin
     const groupInstance = new GroupEntity(c.env, group.id);
     await groupInstance.addMember(createdBy, 'admin');
     return ok(c, await groupInstance.getState());
@@ -49,8 +53,8 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (!await group.exists()) return notFound(c, 'Group not found');
     const groupState = await group.getState();
     const userIds = groupState.members.map(m => m.userId);
-    const users = await Promise.all(userIds.map(uid => new UserEntity(c.env, uid).getState()));
-    const usersMap = new Map(users.map(u => [u.id, u]));
+    const users = await Promise.all(userIds.map(uid => new UserEntity(c.env, uid).getState().catch(() => null)));
+    const usersMap = new Map(users.filter(Boolean).map(u => [u!.id, u!]));
     const hydratedState = {
       ...groupState,
       members: groupState.members.map(m => ({...m, user: usersMap.get(m.userId) || { id: m.userId, name: 'Unknown User' }})),
@@ -74,6 +78,7 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     if (!await group.exists()) return notFound(c, 'Group not found');
     const { expenses } = (await c.req.json()) as { expenses: (Omit<Expense, 'id' | 'groupId'> & { participants: Omit<ExpenseParticipant, 'id' | 'expenseId'>[] })[] };
     if (!Array.isArray(expenses)) return bad(c, 'expenses array required');
+    // In a real app, you'd check for new users and add them. Here we'll just import.
     let importedCount = 0;
     for (const exp of expenses) {
       await group.addExpense({
@@ -89,6 +94,15 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     return ok(c, { importedCount });
   });
   // BALANCES & SETTLEMENTS
+  app.get('/api/groups/:id/balances', async (c) => {
+    const groupId = c.req.param('id');
+    const group = new GroupEntity(c.env, groupId);
+    if (!await group.exists()) return notFound(c, 'Group not found');
+    await group.getState(); // ensure state is loaded
+    const balances = group.computeBalances();
+    const suggestions = group.suggestSettlements(balances);
+    return ok(c, { balances, suggestions });
+  });
   app.post('/api/groups/:id/settlements', async (c) => {
     const groupId = c.req.param('id');
     const group = new GroupEntity(c.env, groupId);
@@ -96,5 +110,13 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const settlementData = (await c.req.json()) as Omit<Settlement, 'id' | 'groupId'>;
     const newSettlement = await group.addSettlement(settlementData);
     return ok(c, newSettlement);
+  });
+  // INVITES (Mock)
+  app.post('/api/groups/:id/invite', async (c) => {
+    const groupId = c.req.param('id');
+    const group = new GroupEntity(c.env, groupId);
+    if (!await group.exists()) return notFound(c, 'Group not found');
+    // In a real app, this would generate a unique, expiring token.
+    return ok(c, { link: `/join/${groupId}?invite_code=mock123` });
   });
 }

@@ -16,6 +16,7 @@ import { HomePage } from '@/pages/HomePage'
 import { Dashboard } from '@/pages/Dashboard';
 import { GroupsPage } from '@/pages/GroupsPage';
 import { GroupDetail } from '@/pages/GroupDetail';
+import { Settings } from '@/pages/Settings';
 const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
@@ -36,6 +37,11 @@ const router = createBrowserRouter([
   {
     path: "/groups/:id",
     element: <GroupDetail />,
+    errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: "/settings",
+    element: <Settings />,
     errorElement: <RouteErrorBoundary />,
   },
   {

@@ -1,6 +1,6 @@
 # Ledgerly — Social Expense Manager
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mutkarsh/ledgerly-social-expense-manager)
 
 ## Description
 
@@ -141,7 +141,7 @@ Deploy to Cloudflare Workers for global edge execution:
 
 For custom domains, update in the Cloudflare dashboard. The Durable Object handles state across edge locations.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mutkarsh/ledgerly-social-expense-manager)
 
 ## Contributing
 

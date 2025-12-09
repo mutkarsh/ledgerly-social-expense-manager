@@ -3,22 +3,48 @@ export interface ApiResponse<T = unknown> {
   data?: T;
   error?: string;
 }
-
-// Minimal real-world chat example types (shared by frontend and worker)
 export interface User {
   id: string;
   name: string;
+  email?: string;
+  avatar?: string;
 }
-
-export interface Chat {
+export interface Group {
   id: string;
-  title: string;
+  name: string;
+  createdBy: string;
+  createdAt: string;
 }
-
-export interface ChatMessage {
+export interface GroupMember {
   id: string;
-  chatId: string;
+  groupId: string;
   userId: string;
-  text: string;
-  ts: number; // epoch millis
+  role: 'admin' | 'member';
+}
+export interface Expense {
+  id: string;
+  groupId: string;
+  description: string;
+  category: string;
+  totalAmount: number;
+  currency: string;
+  date: string; // ISO 8601 string
+  createdBy: string;
+}
+export interface ExpenseParticipant {
+  id: string;
+  expenseId: string;
+  userId: string;
+  amountPaid: number;
+  amountOwed: number;
+}
+export interface Settlement {
+  id: string;
+  groupId: string;
+  paidBy: string;
+  paidTo: string;
+  amount: number;
+  date: string; // ISO 8601 string
+  mode: 'UPI' | 'Bank' | 'Cash' | 'Other';
+  referenceId?: string;
 }

@@ -6,8 +6,8 @@ export const MOCK_USERS: User[] = [
   { id: 'u4', name: 'Diana', email: 'diana@example.com' },
 ];
 export const MOCK_GROUPS: Group[] = [
-  { id: 'g1', name: 'Apartment Rent', createdBy: 'u1', createdAt: new Date().toISOString() },
-  { id: 'g2', name: 'Vacation Trip', createdBy: 'u2', createdAt: new Date().toISOString() },
+  { id: 'g1', name: 'Apartment Rent', createdBy: 'u1', createdAt: new Date().toISOString(), currency: 'USD' },
+  { id: 'g2', name: 'Vacation Trip', createdBy: 'u2', createdAt: new Date().toISOString(), currency: 'USD' },
 ];
 export const MOCK_GROUP_MEMBERS: GroupMember[] = [
   // Group 1: Apartment

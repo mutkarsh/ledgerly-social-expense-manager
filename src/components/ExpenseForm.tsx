@@ -8,13 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetClose } from '@/components/ui/sheet';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { HydratedGroupMember } from '@shared/types';
 import { toast } from 'sonner';
 import { api } from '@/lib/api-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { Loader2, Paperclip } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 type SplitMethod = 'Equal' | 'Percentage' | 'Shares' | 'Exact';
 const expenseFormSchema = z.object({
@@ -62,19 +61,21 @@ export function ExpenseForm({ open, onOpenChange, groupId, members }: ExpenseFor
     }
     let calculatedParticipants = participants.map(p => ({ ...p, amountOwed: 0 }));
     switch (splitMethod) {
-      case 'Equal':
+      case 'Equal': {
         const perPerson = totalAmount / activeParticipants.length;
         calculatedParticipants.forEach(p => {
           if (p.checked) p.amountOwed = perPerson;
         });
         break;
-      case 'Exact':
+      }
+      case 'Exact': {
         calculatedParticipants.forEach(p => {
           if (p.checked) p.amountOwed = p.value;
         });
         break;
+      }
       case 'Percentage':
-      case 'Shares':
+      case 'Shares': {
         const totalValue = activeParticipants.reduce((sum, p) => sum + p.value, 0);
         if (totalValue > 0) {
           calculatedParticipants.forEach(p => {
@@ -82,6 +83,7 @@ export function ExpenseForm({ open, onOpenChange, groupId, members }: ExpenseFor
           });
         }
         break;
+      }
     }
     return calculatedParticipants;
   };

@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import { Expense, ExpenseParticipant, User } from '@shared/types';
+import { Expense, ExpenseParticipant, User, Currency } from '@shared/types';
 export interface CsvRow {
   Date: string;
   Description: string;
@@ -72,7 +72,7 @@ export const parseCsvFile = (file: File): Promise<ParsedCsvResult> => {
             description: row.Description,
             category: row.Category,
             totalAmount: cost,
-            currency: row.Currency || 'USD',
+            currency: (row.Currency as Currency) || 'USD',
             participants,
           });
         });

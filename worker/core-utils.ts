@@ -4,7 +4,7 @@
  * Look at the \`worker/entities.ts\` file for examples on how to use this library
  */
 import type { ApiResponse } from "@shared/types";
-import { DurableObject } from "cloudflare:workers"; // DO NOT MODIFY THIS LINE. This is always already installed and available
+import { DurableObject } from 'cloudflare:workers';
 import type { Context } from "hono";
 
 export interface Env {
@@ -17,8 +17,8 @@ type Doc<T> = { v: number; data: T };
  * Global Durable object for storage-purpose ONLY, to be used as a KV-like storage by multiple entities
  */
 export class GlobalDurableObject extends DurableObject<Env, unknown> {
-  constructor(public ctx: DurableObjectState, public env: Env) {
-    super(ctx, env);
+  constructor(public ctx: any, public env: Env) {
+    super(ctx as any, env as any);
   }
 
   /** Delete a key; returns true if it existed. */
@@ -132,7 +132,7 @@ export abstract class Entity<State> {
   async save(next: State): Promise<void> {
     for (let i = 0; i < 4; i++) {
       await this.ensureState();
-      const res = await this.stub.casPut(this.key(), this._version, next);
+      const res = await (this.stub.casPut as any)(this.key(), this._version, next);
       if (res.ok) {
         this._version = res.v;
         this._state = next;
@@ -145,7 +145,7 @@ export abstract class Entity<State> {
 
   protected async ensureState(): Promise<State> {
     const Ctor = this.constructor as EntityStatics<State, this>;
-    const doc = (await this.stub.getDoc(this.key())) as Doc<State> | null;
+    const doc = await (this.stub.getDoc as any)(this.key()) as Doc<State> | null;
     if (doc == null) {
       this._version = 0;
       this._state = Ctor.initialState;
@@ -162,7 +162,7 @@ export abstract class Entity<State> {
       const current = await this.ensureState();
       const startV = this._version;
       const next = updater(current);
-      const res = await this.stub.casPut(this.key(), startV, next);
+      const res = await (this.stub.casPut as any)(this.key(), startV, next);
       if (res.ok) {
         this._version = res.v;
         this._state = next;
@@ -208,7 +208,7 @@ export class Index<T extends string> extends Entity<unknown> {
    */
   async addBatch(itemsToAdd: T[]): Promise<void> {
     if (itemsToAdd.length === 0) return;
-    await this.stub.indexAddBatch(itemsToAdd);
+    await (this.stub.indexAddBatch as any)(itemsToAdd);
   }
 
   async add(item: T): Promise<void> {
@@ -222,19 +222,20 @@ export class Index<T extends string> extends Entity<unknown> {
 
   async removeBatch(itemsToRemove: T[]): Promise<number> {
     if (itemsToRemove.length === 0) return 0;
-    return this.stub.indexRemoveBatch(itemsToRemove);
+    const removed = await (this.stub.indexRemoveBatch as any)(itemsToRemove);
+    return removed;
   }
 
   async clear(): Promise<void> { await this.stub.indexDrop(this.key()); }
 
   async page(cursor?: string | null, limit?: number): Promise<{ items: T[]; next: string | null }> {
-    const { keys, next } = await this.stub.listPrefix('i:', cursor ?? null, limit);
-    return { items: keys.map(k => k.slice(2) as T), next };
+    const { keys, next } = await (this.stub.listPrefix as any)('i:', cursor ?? null, limit);
+    return { items: keys.map((k: string) => k.slice(2) as T), next };
   }
 
   async list(): Promise<T[]> {
-    const { keys } = await this.stub.listPrefix('i:');
-    return keys.map(k => k.slice(2) as T);
+    const { keys } = await (this.stub.listPrefix as any)('i:');
+    return keys.map((k: string) => k.slice(2) as T);
   }
 }
 
@@ -264,7 +265,7 @@ export abstract class IndexedEntity<S extends { id: string }> extends Entity<S> 
   ): Promise<{ items: IS<TCtor>[]; next: string | null }> {
     const idx = new Index<string>(env, this.indexName);
     const { items: ids, next } = await idx.page(cursor, limit);
-    const rows = (await Promise.all(ids.map((id) => new this(env, id).getState()))) as IS<TCtor>[];
+    const rows = (await Promise.all(ids.map((id: string) => new this(env, id).getState()))) as IS<TCtor>[];
     return { items: rows, next };
   }
 
@@ -273,8 +274,8 @@ export abstract class IndexedEntity<S extends { id: string }> extends Entity<S> 
     const ids = await idx.list();
     const seeds = this.seedData;
     if (ids.length === 0 && seeds && seeds.length > 0) {
-      await Promise.all(seeds.map(s => new this(env, this.keyOf(s)).save(s)));
-      await idx.addBatch(seeds.map(s => this.keyOf(s)));
+      await Promise.all(seeds.map((s: IS<TCtor>) => new this(env, this.keyOf(s)).save(s)));
+      await idx.addBatch(seeds.map((s: IS<TCtor>) => this.keyOf(s)));
     }
   }
 

@@ -83,7 +83,8 @@ function runSetupCommands() {
     "bun add jspdf-autotable@^3.5.31",
     "bun add file-saver@^2.0.5",
     "bun install papaparse file-saver",
-    "bun install @types/papaparse @types/file-saver --dev"
+    "bun install @types/papaparse @types/file-saver --dev",
+    "bun add file-saver jspdf jspdf-autotable"
 ];
     
     if (commands.length === 0) {
